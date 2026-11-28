@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+.venv-*/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Build output: publish through GitHub Releases, never commit
+build/
+dist/
+*.exe
+*.msi
+*.zip
+*.tar.gz
+*.whl
+packaging/awi.ico
+
+# Local data, logs and temporary files
+*.sqlite3*
+*.log
+*.awipart
+*.tmp
+
+# Secrets and signing material
+.env
+.env.*
+*.pfx
+*.p12
+*.pem
+*.key
+*.cer
+
+# Editors and Windows
+.vscode/
+.idea/
+.claude/
+Thumbs.db
+desktop.ini
+
+# Private working material
+Req/

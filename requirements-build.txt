@@ -1,0 +1,2 @@
+# Extra tools for tests and for building the executable (not bundled, except PyInstaller's bootloader).
+-r requirements-lock.txt

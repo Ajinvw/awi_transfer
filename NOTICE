@@ -1,0 +1,17 @@
+AWI Transfer
+Copyright (C) 2026 AWI Transfer
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, version 3 of the License only.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with
+this program (file LICENSE). If not, see <https://www.gnu.org/licenses/>.
+
+This notice and the GPL apply to AWI Transfer's own source code. Third-party
+components are listed in THIRD_PARTY_NOTICES.md and keep their own licences and
+copyright notices.
