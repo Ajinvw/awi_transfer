@@ -257,4 +257,4 @@ Building the executable: [packaging/README.md](packaging/README.md). Publishing 
 
 - [CONTRIBUTING.md](CONTRIBUTING.md) · [Code of Conduct](CODE_OF_CONDUCT.md) · [Changelog](CHANGELOG.md)
 - Security problems: **do not open a public issue**; see [SECURITY.md](SECURITY.md).
-- Contact: **vwajin@gmail.com**
+- Contact: **https://ajinvw.com/**
