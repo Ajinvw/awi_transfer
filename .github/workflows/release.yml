@@ -1,0 +1,99 @@
+name: Release
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+# Read-only by default. Only the last job may create a release.
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Check that the tag matches the version
+        shell: pwsh
+        run: |
+          $version = (Select-String -Path src/awi_transfer/__init__.py -Pattern '__version__ = "([^"]+)"').Matches[0].Groups[1].Value
+          if ("v$version" -ne $env:GITHUB_REF_NAME) { throw "Tag $env:GITHUB_REF_NAME does not match version $version" }
+          if (-not (Select-String -Path pyproject.toml -SimpleMatch "version = `"$version`"" -Quiet)) { throw "pyproject.toml version differs" }
+          if (-not (Select-String -Path CHANGELOG.md -SimpleMatch "## [$version]" -Quiet)) { throw "CHANGELOG.md has no section for $version" }
+          "VERSION=$version" >> $env:GITHUB_ENV
+
+      - name: Install dependencies
+        run: |
+          python -m venv .venv
+          .venv\Scripts\python -m pip install -r requirements-lock.txt
+          python -m pip install ruff pip-audit
+
+      - name: Quality and security checks
+        run: |
+          ruff check .
+          ruff format --check .
+          python tools/check_release.py .
+          pip-audit -r requirements-lock.txt --no-deps --disable-pip
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Build, test and self-test
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+          # Windows Server may lack the phone interface; phone support is checked by hand before publishing.
+          AWI_SELFTEST_NO_PHONE_SUPPORT: "1"
+        run: ./packaging/build.ps1
+
+      - name: Fetch third-party source code
+        shell: pwsh
+        run: ./packaging/fetch_sources.ps1 -OutputFolder dist/sources
+
+      - name: Assemble release files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory release | Out-Null
+          Copy-Item dist/AWITransferSetup-$env:VERSION.exe, dist/AWITransfer-$env:VERSION-portable.zip release/
+          Copy-Item dist/sources/* release/
+          Copy-Item LICENSE release/LICENSE.txt
+          Copy-Item THIRD_PARTY_NOTICES.md release/
+          Get-ChildItem release -File | Sort-Object Name | ForEach-Object {
+            "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
+          } | Out-File -Encoding ascii release/SHA256SUMS.txt
+          python tools/release_notes.py $env:VERSION > release-notes.md
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: |
+            release/
+            release-notes.md
+          if-no-files-found: error
+
+  draft-release:
+    needs: build # runs only when every check and the build succeeded
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+      - name: Create a draft release (a person publishes it)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" release/*
+          --repo "$GITHUB_REPOSITORY" --draft --verify-tag
+          --title "AWI Transfer ${GITHUB_REF_NAME#v}" --notes-file release-notes.md
